@@ -660,6 +660,21 @@ def test_outcomeexception_exceptionattributes() -> None:
     assert outcome.args[0] == outcome.msg
 
 
+def test_subtests_skip_reported(pytester: Pytester) -> None:
+    p = pytester.makepyfile(
+        """
+        import pytest
+
+        def test_subtests_skip(subtests):
+            for i in range(3):
+                with subtests.test(i=i):
+                    pytest.skip("skipping subtest")
+        """
+    )
+    result = pytester.runpytest(p, "-ra")
+    assert result.ret == 0
+
+
 def test_outcomeexception_passes_except_Exception() -> None:
     with pytest.raises(outcomes.OutcomeException):
         try:
