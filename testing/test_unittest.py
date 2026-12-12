@@ -223,6 +223,14 @@ def test_teardown_issue1649(pytester: Pytester) -> None:
     assert result.ret == ExitCode.OK
 
 
+def test_mock_any_approx_equality() -> None:
+    from unittest.mock import ANY
+
+    assert pytest.approx(1) == ANY
+    assert pytest.approx(ANY) == 1
+    assert pytest.approx({"id": ANY, "val": 5}) == {"id": 1, "val": 5}
+
+
 def test_unittest_skip_issue148(pytester: Pytester) -> None:
     testpath = pytester.makepyfile(
         """

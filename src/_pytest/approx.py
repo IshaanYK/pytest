@@ -564,7 +564,7 @@ class ApproxScalar(Approx[ExpectedT]):
         # Short-circuit exact equality, except for bool and np.bool_
         if _is_bool(self.expected) and not _is_bool(actual):
             return False
-        elif actual == self.expected:
+        elif actual == self.expected or self.expected == actual:
             return True
 
         # If either type is non-numeric, fall back to strict equality.
