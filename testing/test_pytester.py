@@ -133,6 +133,24 @@ def test_runresult_assertion_on_xfail(pytester: Pytester) -> None:
     assert result.ret == 0
 
 
+def test_get_xfail_info(pytester: Pytester) -> None:
+    from _pytest.skipping import get_xfail_info
+
+    item = pytester.getitem(
+        """
+        import pytest
+
+        @pytest.mark.xfail(reason="known issue", raises=AssertionError)
+        def test_func():
+            assert False
+        """
+    )
+    info = get_xfail_info(item)
+    assert info is not None
+    assert info.reason == "known issue"
+    assert info.raises is AssertionError
+
+
 def test_runresult_assertion_on_xpassed(pytester: Pytester) -> None:
     pytester.makepyfile(
         """

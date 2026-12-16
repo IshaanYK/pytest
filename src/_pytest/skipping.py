@@ -277,6 +277,15 @@ def evaluate_xfail_marks(item: Item) -> Xfail | None:
     return None
 
 
+def get_xfail_info(item: Item) -> Xfail | None:
+    """Return cached or freshly evaluated Xfail metadata for an item."""
+    if xfailed_key in item.stash:
+        return item.stash[xfailed_key]
+    xfailed = evaluate_xfail_marks(item)
+    item.stash[xfailed_key] = xfailed
+    return xfailed
+
+
 # Saves the xfail mark evaluation. Can be refreshed during call if None.
 xfailed_key = StashKey[Xfail | None]()
 
