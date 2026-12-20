@@ -185,6 +185,22 @@ class TestEvaluation:
         res.stdout.fnmatch_lines(["*1 skipped*"])
         res.stdout.fnmatch_lines(["*1 passed*"])
 
+    def test_xfail_strict_and_context_managers(self) -> None:
+        with pytest.raises(pytest.fail.Exception):
+            pytest.xfail("strict failure", strict=True)
+
+        with pytest.raises(pytest.xfail.Exception):
+            with pytest.xfail.context("expected failure"):
+                raise AssertionError("boom")
+
+        with pytest.raises(pytest.fail.Exception):
+            with pytest.xfail.context("unexpected pass", strict=True):
+                pass
+
+        with pytest.raises(pytest.skip.Exception):
+            with pytest.skip.context("skip after block"):
+                pass
+
     def test_skipif_markeval_namespace_multiple(self, pytester: Pytester) -> None:
         """Keys defined by ``pytest_markeval_namespace()`` in nested plugins override top-level ones."""
         root = pytester.mkdir("root")

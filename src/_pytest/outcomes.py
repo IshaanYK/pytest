@@ -105,6 +105,22 @@ class _Exit:
 exit: _Exit = _Exit()
 
 
+class _SkipContext:
+    """Context manager for skipping when exiting a block cleanly."""
+
+    def __init__(self, reason: str = "", allow_module_level: bool = False) -> None:
+        self.reason = reason
+        self.allow_module_level = allow_module_level
+
+    def __enter__(self) -> _SkipContext:
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> bool:
+        if exc_type is None:
+            raise Skipped(msg=self.reason, allow_module_level=self.allow_module_level)
+        return False
+
+
 class _Skip:
     """Skip an executing test with the given message.
 
@@ -140,6 +156,12 @@ class _Skip:
         __tracebackhide__ = True
         raise Skipped(msg=reason, allow_module_level=allow_module_level)
 
+    def context(
+        self, reason: str = "", allow_module_level: bool = False
+    ) -> _SkipContext:
+        """Return a context manager that skips when the block completes without error."""
+        return _SkipContext(reason=reason, allow_module_level=allow_module_level)
+
 
 skip: _Skip = _Skip()
 
@@ -168,6 +190,29 @@ class _Fail:
 fail: _Fail = _Fail()
 
 
+class _XFailContext:
+    """Context manager for expecting failure within a block."""
+
+    def __init__(
+        self, reason: str = "", pytrace: bool = True, strict: bool = False
+    ) -> None:
+        self.reason = reason
+        self.pytrace = pytrace
+        self.strict = strict
+
+    def __enter__(self) -> _XFailContext:
+        return self
+
+    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> bool:
+        if exc_type is None:
+            if self.strict:
+                raise Failed(msg=f"[XPASS(strict)] {self.reason}", pytrace=False)
+            return False
+        if issubclass(exc_type, Skipped):
+            return False
+        raise XFailed(msg=self.reason, pytrace=self.pytrace) from exc_val
+
+
 class _XFail:
     """Imperatively xfail an executing test or setup function with the given reason.
 
@@ -194,9 +239,19 @@ class _XFail:
 
     Exception: ClassVar[type[XFailed]] = XFailed
 
-    def __call__(self, reason: str = "", pytrace: bool = True) -> NoReturn:
+    def __call__(
+        self, reason: str = "", pytrace: bool = True, strict: bool = False
+    ) -> NoReturn:
         __tracebackhide__ = True
+        if strict:
+            raise Failed(msg=reason, pytrace=pytrace)
         raise XFailed(msg=reason, pytrace=pytrace)
+
+    def context(
+        self, reason: str = "", pytrace: bool = True, strict: bool = False
+    ) -> _XFailContext:
+        """Return a context manager that treats exceptions in the block as XFailed."""
+        return _XFailContext(reason=reason, pytrace=pytrace, strict=strict)
 
 
 xfail: _XFail = _XFail()
