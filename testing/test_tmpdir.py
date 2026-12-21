@@ -153,6 +153,21 @@ class TestTmpPathHandler:
         with pytest.raises(OSError, match="after 20 tries"):
             t._make_counted_dir("test_a")
 
+    def test_parametrized_tmp_path_cleanup(self, pytester: Pytester) -> None:
+        p = pytester.makepyfile(
+            """
+            import pytest
+
+            @pytest.mark.parametrize("i", range(5))
+            def test_item(i, tmp_path):
+                target = tmp_path / f"file_{i}.txt"
+                target.write_text(str(i))
+                assert target.read_text() == str(i)
+            """
+        )
+        result = pytester.runpytest(p)
+        result.assert_outcomes(passed=5)
+
     def test_counted_dir_retries_other_errors(
         self, tmp_path: Path, monkeypatch: MonkeyPatch
     ) -> None:

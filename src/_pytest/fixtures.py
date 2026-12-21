@@ -795,6 +795,7 @@ class FixtureRequest(abc.ABC):
 
         # Make sure the fixture value is cached, running it if it isn't
         fixturedef.execute(request=subrequest)
+        del subrequest
 
         self._fixture_defs[argname] = fixturedef
         return fixturedef
