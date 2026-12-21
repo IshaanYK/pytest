@@ -136,6 +136,17 @@ def evaluate_condition(item: Item, mark: Mark, condition: object) -> tuple[bool,
             ]
             fail("\n".join(msglines), pytrace=False)
 
+    # Callable condition.
+    elif callable(condition):
+        try:
+            result = bool(condition(item))
+        except Exception as exc:
+            msglines = [
+                f"Error evaluating {mark.name!r} condition",
+                *traceback.format_exception_only(exc),
+            ]
+            fail("\n".join(msglines), pytrace=False)
+
     # Boolean condition.
     else:
         try:

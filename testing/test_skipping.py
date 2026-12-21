@@ -104,6 +104,20 @@ class TestEvaluation:
         assert skipped
         assert skipped.reason == "condition: not hasattr(os, 'murks')"
 
+    def test_marked_skipif_callable_condition(self, pytester: Pytester) -> None:
+        item = pytester.getitem(
+            """
+            import pytest
+
+            @pytest.mark.skipif(lambda item: item.name == "test_func", reason="skip func")
+            def test_func():
+                pass
+        """
+        )
+        skipped = evaluate_skip_marks(item)
+        assert skipped
+        assert skipped.reason == "skip func"
+
     def test_marked_skipif_with_boolean_without_reason(
         self, pytester: Pytester
     ) -> None:
