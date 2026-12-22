@@ -339,7 +339,10 @@ def _rm_rf_lock_last(path: Path) -> None:
         if entry.is_dir(follow_symlinks=False):
             rm_rf(Path(entry.path), start_path=path)
         else:
-            os.unlink(entry.path)
+            try:
+                os.unlink(entry.path)
+            except PermissionError as exc:
+                on_rm_rf_error(os.unlink, entry.path, exc, start_path=path)
     os.unlink(lock)
     os.rmdir(path)
 

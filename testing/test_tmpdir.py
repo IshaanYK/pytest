@@ -39,6 +39,28 @@ def test_tmp_path_fixture(pytester: Pytester) -> None:
     results.stdout.fnmatch_lines(["*1 passed*"])
 
 
+def test_maybe_delete_numbered_dir_readonly_top_level_file(
+    tmp_path: Path, monkeypatch: MonkeyPatch
+) -> None:
+    numbered_dir = tmp_path / "pytest-0"
+    numbered_dir.mkdir()
+    readonly_file = numbered_dir / "readonly.txt"
+    readonly_file.write_text("data", encoding="utf-8")
+    readonly_file.chmod(stat.S_IRUSR)
+
+    orig_unlink = os.unlink
+
+    def unlink_readonly_as_perm_error(p, *args, **kwargs):
+        if os.path.exists(p) and not (os.stat(p).st_mode & stat.S_IWUSR):
+            raise PermissionError(13, "Access is denied", str(p))
+        return orig_unlink(p, *args, **kwargs)
+
+    monkeypatch.setattr(os, "unlink", unlink_readonly_as_perm_error)
+    maybe_delete_a_numbered_dir(numbered_dir)
+    assert not numbered_dir.exists()
+    assert not any(p.name.startswith("garbage-") for p in tmp_path.iterdir())
+
+
 @dataclasses.dataclass
 class FakeConfig:
     basetemp: str | Path
