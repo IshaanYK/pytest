@@ -236,6 +236,16 @@ def test_skip(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> Non
     )
 
 
+def test_junit_suite_name_resolution() -> None:
+    from _pytest.junitxml import _resolve_junit_suite_names
+    from _pytest.reports import TestReport
+
+    report = TestReport("test_sample", ("test_sample.py", 0, "test_sample"), {}, "passed", [], "test_sample.py::test_sample")
+    assert _resolve_junit_suite_names(report, "pytest") == ["pytest"]
+    report._junitxml_suite_names = ["module_suite", "file_suite"]  # type: ignore[attr-defined]
+    assert _resolve_junit_suite_names(report, "pytest") == ["module_suite", "file_suite"]
+
+
 def test_xfail(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("COLUMNS", "120")
     pytester.makepyfile(

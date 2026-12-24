@@ -449,6 +449,14 @@ def record_testsuite_property(request: FixtureRequest) -> Callable[[str, object]
     return record_func
 
 
+def _resolve_junit_suite_names(report: TestReport, default_name: str) -> list[str]:
+    """Resolve nested suite names for a report, falling back to the default suite name."""
+    raw_names = getattr(report, "_junitxml_suite_names", None)
+    if not raw_names:
+        return [default_name]
+    return [str(name) for name in raw_names if name]
+
+
 def pytest_addoption(parser: Parser) -> None:
     group = parser.getgroup("terminal reporting")
     group.addoption(
